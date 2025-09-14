@@ -1,0 +1,93 @@
+// projet-orientation-backend/prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  password      String
+  name          String?
+  role          UserRole @default(STUDENT)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Liens pour les relations (CORRIGÉ)
+  studentProfile StudentProfile?
+  schoolProfile  SchoolProfile?
+  reviews       Review[] // <-- AJOUTÉ : Liste des avis écrits par cet user
+
+  @@map("users")
+}
+
+enum UserRole {
+  STUDENT
+  SCHOOL_ADMIN
+  PLATFORM_ADMIN
+}
+
+model StudentProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  interests   String?
+  savedSchools SavedSchool[] // Les écoles sauvegardées en favori
+
+  @@map("student_profiles")
+}
+
+model SchoolProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  logoUrl     String?
+  websiteUrl  String?
+  address     String?
+
+  programs    Program[] // Les formations proposées par l'école
+  reviews     Review[]  // Les avis reçus par l'école
+  savedBy     SavedSchool[] // <-- AJOUTÉ : Liste des étudiants qui ont sauvegardé cette école
+
+  @@map("school_profiles")
+}
+
+model Program {
+  id          String   @id @default(cuid())
+  schoolId    String
+  school      SchoolProfile @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+
+  @@map("programs")
+}
+
+model Review {
+  id          String   @id @default(cuid())
+  rating      Int
+  comment     String?
+  schoolId    String
+  school      SchoolProfile @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  authorId    String
+  author      User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@map("reviews")
+}
+
+model SavedSchool {
+  id          String   @id @default(cuid())
+  studentId   String
+  student     StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  schoolId    String
+  school      SchoolProfile @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@map("saved_schools")
+}
